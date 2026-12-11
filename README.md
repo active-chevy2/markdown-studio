@@ -13,12 +13,13 @@ A Markdown ⇄ visual editor. Write in a rich editor or in Markdown, and the two
 - Open and save `.md` files, or copy the Markdown to the clipboard.
 - Drag a `.md` or `.txt` file onto the page to open it.
 - Your draft is saved in the browser automatically. Nothing is sent to a server.
-- Light, dark and automatic themes, built with Bootstrap 5.3.3.
+- Light, dark and automatic modes, plus eight colour palettes (Default, Nord, Solarized, Gruvbox, Dracula, Monokai, Sepia and High contrast), built with Bootstrap 5.3.3. Dracula and Monokai are dark only, and Sepia is light only.
+- Optional line numbers in the Markdown pane (View menu).
 - Installable, and works offline after the first visit.
 
 ## Structure
 
-- `public/` contains the app: `index.html`, `app.js`, `styles.css`, `theme-init.js`, `sw.js`, `manifest.webmanifest` and `favicon.svg`.
+- `public/` contains the app: `index.html`, `app.js`, `styles.css`, `themes.css`, `theme-init.js`, `sw.js`, `manifest.webmanifest` and `favicon.svg`.
 - `Dockerfile` builds the Nginx Alpine image with health checks and safe file permissions.
 - `docker-compose.yml` runs the container with a read-only root filesystem and log rotation.
 - `nginx.conf` sets gzip, security headers, a Content Security Policy that allows only the jsDelivr CDN, service worker and manifest handling, and SPA fallback routing.
@@ -58,7 +59,7 @@ Edit the files inside `public/`, then rebuild the image:
 docker compose up -d --build
 ```
 
-When you change any file in `public/`, also bump `CACHE_NAME` in `public/sw.js` (for example, `md-studio-v3`). This tells visitors' browsers to fetch the new files.
+When you change any file in `public/`, also bump `CACHE_NAME` in `public/sw.js` (for example, `md-studio-v5`). This tells visitors' browsers to fetch the new files.
 
 ## Notes
 

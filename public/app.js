@@ -9,6 +9,11 @@
   const SAVE_DELAY_MS = 400;
   const TOAST_DELAY_MS = 2500;
   const THEME_STORAGE_KEY = 'obulou_theme';
+  const PALETTE_STORAGE_KEY = 'md-studio-palette';
+  const LINE_NUMBERS_KEY = 'md-studio-line-numbers';
+  const PALETTES = ['default', 'nord', 'solarized', 'gruvbox', 'dracula', 'monokai', 'sepia', 'contrast'];
+  const PALETTE_LABELS = { dracula: 'Dracula', monokai: 'Monokai', sepia: 'Sepia' };
+  const FIXED_MODE = { dracula: 'dark', monokai: 'dark', sepia: 'light' };
   const THEME_ICONS = { auto: 'bi-circle-half', light: 'bi-sun-fill', dark: 'bi-moon-stars-fill' };
 
   const DEFAULT_DOC = [
@@ -51,6 +56,10 @@
   const markdown = $('markdown');
   const visualCol = $('visual-col');
   const markdownCol = $('markdown-col');
+  const gutter = $('line-gutter');
+  const gutterInner = $('line-gutter-inner');
+  const lineSwitch = $('line-numbers-switch');
+  const navPanel = $('main-nav');
   const toolbar = $('toolbar');
   const statsEl = $('stats');
   const saveStatus = $('save-status');
@@ -135,7 +144,52 @@
     document.querySelectorAll('.dropdown-item[data-set-mode]').forEach((item) => {
       item.querySelector('.bi-check2').classList.toggle('d-none', item.dataset.setMode !== next);
     });
+
+    updateGutter();
   }
+
+  // ---------- Line numbers (Markdown pane only) ----------
+  let lineNumbersOn = false;
+  let gutterLines = 0;
+
+  function updateGutter() {
+    if (!lineNumbersOn) return;
+    const count = markdown.value.split('\n').length;
+    if (count !== gutterLines) {
+      gutterLines = count;
+      let text = '1';
+      for (let i = 2; i <= count; i += 1) text += '\n' + i;
+      gutterInner.textContent = text;
+    }
+    gutterInner.style.transform = `translateY(${-markdown.scrollTop}px)`;
+  }
+
+  function setLineNumbers(on, save) {
+    lineNumbersOn = on;
+    gutterLines = 0;
+    gutter.classList.toggle('d-none', !on);
+    lineSwitch.checked = on;
+    if (save) {
+      try {
+        localStorage.setItem(LINE_NUMBERS_KEY, on ? '1' : '0');
+      } catch {
+        /* Storage may be unavailable. The setting then lasts for this visit only. */
+      }
+    }
+    updateGutter();
+  }
+
+  function savedLineNumbers() {
+    try {
+      return localStorage.getItem(LINE_NUMBERS_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  lineSwitch.addEventListener('change', () => setLineNumbers(lineSwitch.checked, true));
+  markdown.addEventListener('scroll', updateGutter);
+  markdown.addEventListener('input', updateGutter);
 
   // ---------- Sync between panes ----------
   function queueSync(from) {
@@ -170,6 +224,7 @@
   }
 
   function afterChange() {
+    updateGutter();
     updateStats();
     scheduleSave();
   }
@@ -318,7 +373,7 @@
   linkForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const url = linkInput.value.trim();
-    if (!/^(https?:\/\/|mailto:)\S+$/i.test(url)) {
+    if (!/^(https:\/\/|mailto:)\S+$/i.test(url)) {
       linkInput.classList.add('is-invalid');
       linkInput.focus();
       return;
@@ -476,6 +531,11 @@
   // ---------- Wiring: menus, toolbar, view switch, file input, drag and drop, shortcuts ----------
   // Bootstrap's dropdowns close themselves when an item is clicked. This handler runs after that.
   document.addEventListener('click', (event) => {
+    // Under 768px the menus sit in a collapsed panel. Close it once an item is chosen.
+    if (navPanel.classList.contains('show') && event.target.closest('#main-nav .dropdown-item:not(:disabled), #main-nav .form-check')) {
+      bootstrap.Collapse.getOrCreateInstance(navPanel, { toggle: false }).hide();
+    }
+
     const el = event.target.closest('[data-cmd], [data-block], [data-action], [data-set-mode]');
     if (!el || el.disabled) return;
 
@@ -518,50 +578,88 @@
     } else if (key === 'o') {
       event.preventDefault();
       fileInput.click();
-    } else if (key === 'k' && currentMode !== 'markdown') {
+    } else if (key === 'k' && currentMode !== 'markdown' && event.target !== markdown) {
       event.preventDefault();
       runFormat('createLink');
     }
   });
 
-  // ---------- Theme switcher (Obulou standard) ----------
+  // ---------- Theme switcher (Obulou standard) and colour palettes ----------
   const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const modeNote = $('mode-note');
+  let themeMode = 'auto';
+  let palette = 'default';
 
-  function savedTheme() {
+  function readStored(key, allowed, fallback) {
     try {
-      return localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
+      const value = localStorage.getItem(key);
+      return allowed.includes(value) ? value : fallback;
     } catch {
-      return 'auto';
+      return fallback;
     }
   }
 
-  function applyTheme(mode) {
+  function store(key, value) {
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, mode);
-    } catch (e) {}
-    const resolved = mode === 'auto' ? (mediaQuery.matches ? 'dark' : 'light') : mode;
-    document.documentElement.setAttribute('data-bs-theme', resolved);
+      localStorage.setItem(key, value);
+    } catch {
+      /* Storage may be unavailable. The choice then lasts for this visit only. */
+    }
+  }
+
+  function renderTheme() {
+    const forced = FIXED_MODE[palette];
+    const shown = forced || themeMode;
+    const resolved = forced || (themeMode === 'auto' ? (mediaQuery.matches ? 'dark' : 'light') : themeMode);
+    const root = document.documentElement;
+    root.setAttribute('data-bs-theme', resolved);
+    root.setAttribute('data-palette', palette);
+
     if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', resolved === 'dark' ? '#212529' : '#f8f9fa');
+      const colour = getComputedStyle(root).getPropertyValue('--bs-tertiary-bg').trim();
+      if (colour) metaThemeColor.setAttribute('content', colour);
     }
 
     const iconEl = $('theme-icon');
-    if (iconEl) iconEl.className = `bi ${THEME_ICONS[mode]}`;
+    if (iconEl) iconEl.className = `bi ${THEME_ICONS[shown]}`;
 
     document.querySelectorAll('[data-set-theme]').forEach((btn) => {
-      const isActive = btn.dataset.setTheme === mode;
+      const isActive = btn.dataset.setTheme === shown;
+      btn.disabled = Boolean(forced);
       btn.classList.toggle('active', isActive);
       btn.setAttribute('aria-pressed', String(isActive));
-      const check = btn.querySelector('.bi-check2');
-      if (check) check.classList.toggle('d-none', !isActive);
+      btn.querySelector('.bi-check2').classList.toggle('d-none', !isActive);
     });
+
+    document.querySelectorAll('[data-set-palette]').forEach((btn) => {
+      const isActive = btn.dataset.setPalette === palette;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+      btn.querySelector('.bi-check2').classList.toggle('d-none', !isActive);
+    });
+
+    modeNote.classList.toggle('d-none', !forced);
+    modeNote.textContent = forced ? `${PALETTE_LABELS[palette]} is ${forced} only.` : '';
   }
 
   document.querySelectorAll('[data-set-theme]').forEach((btn) => {
-    btn.addEventListener('click', () => applyTheme(btn.dataset.setTheme));
+    btn.addEventListener('click', () => {
+      themeMode = btn.dataset.setTheme;
+      store(THEME_STORAGE_KEY, themeMode);
+      renderTheme();
+    });
   });
+
+  document.querySelectorAll('[data-set-palette]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      palette = btn.dataset.setPalette;
+      store(PALETTE_STORAGE_KEY, palette);
+      renderTheme();
+    });
+  });
+
   mediaQuery.addEventListener('change', () => {
-    if (savedTheme() === 'auto') applyTheme('auto');
+    if (themeMode === 'auto') renderTheme();
   });
 
   // ---------- Install prompt ----------
@@ -583,7 +681,10 @@
   }
 
   // ---------- Start ----------
-  applyTheme(savedTheme());
+  themeMode = readStored(THEME_STORAGE_KEY, ['auto', 'light', 'dark'], 'auto');
+  palette = readStored(PALETTE_STORAGE_KEY, PALETTES, 'default');
+  renderTheme();
+  setLineNumbers(savedLineNumbers(), false);
   loadDraft();
   setMode(window.matchMedia('(min-width: 768px)').matches ? 'split' : 'visual');
 })();
