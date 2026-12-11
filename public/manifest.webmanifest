@@ -1,0 +1,19 @@
+{
+  "name": "Markdown Studio",
+  "short_name": "MD Studio",
+  "description": "Write in a visual editor or in Markdown, and convert between the two.",
+  "lang": "en-GB",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f9fa",
+  "theme_color": "#f8f9fa",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
