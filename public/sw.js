@@ -1,5 +1,5 @@
 // Bump CACHE_NAME whenever you change any file in public/, so visitors get the update.
-const CACHE_NAME = 'md-studio-v1';
+const CACHE_NAME = 'md-studio-v2';
 
 const APP_SHELL = [
   '/',
