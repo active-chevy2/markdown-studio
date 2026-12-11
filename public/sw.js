@@ -1,10 +1,11 @@
 // Bump CACHE_NAME whenever you change any file in public/, so visitors get the update.
-const CACHE_NAME = 'md-studio-v2';
+const CACHE_NAME = 'md-studio-v4';
 
 const APP_SHELL = [
   '/',
   '/index.html',
   '/styles.css',
+  '/themes.css',
   '/app.js',
   '/theme-init.js',
   '/favicon.svg',

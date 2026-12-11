@@ -1,0 +1,231 @@
+/* Named colour palettes. Each palette sets --mx-* triplets (R, G, B); the shared block below maps them onto Bootstrap's --bs-* variables.
+   "default" has no rules, so it stays stock Bootstrap. */
+
+/* Nord */
+html[data-palette="nord"][data-bs-theme="light"] {
+  --mx-bg-rgb: 236,239,244;
+  --mx-fg-rgb: 46,52,64;
+  --mx-muted-rgb: 76,86,106;
+  --mx-surface-rgb: 229,233,240;
+  --mx-surface2-rgb: 216,222,233;
+  --mx-border-rgb: 186,195,212;
+  --mx-accent-rgb: 94,129,172;
+  --mx-accent-fg-rgb: 255,255,255;
+  --mx-code-rgb: 191,97,106;
+  --mx-link-rgb: 64,100,146;
+}
+html[data-palette="nord"][data-bs-theme="dark"] {
+  --mx-bg-rgb: 46,52,64;
+  --mx-fg-rgb: 216,222,233;
+  --mx-muted-rgb: 170,180,198;
+  --mx-surface-rgb: 59,66,82;
+  --mx-surface2-rgb: 67,76,94;
+  --mx-border-rgb: 86,96,116;
+  --mx-accent-rgb: 136,192,208;
+  --mx-accent-fg-rgb: 46,52,64;
+  --mx-code-rgb: 235,203,139;
+  --mx-link-rgb: 136,192,208;
+}
+/* Solarized */
+html[data-palette="solarized"][data-bs-theme="light"] {
+  --mx-bg-rgb: 253,246,227;
+  --mx-fg-rgb: 7,54,66;
+  --mx-muted-rgb: 88,110,117;
+  --mx-surface-rgb: 238,232,213;
+  --mx-surface2-rgb: 228,221,198;
+  --mx-border-rgb: 203,196,175;
+  --mx-accent-rgb: 38,139,210;
+  --mx-accent-fg-rgb: 255,255,255;
+  --mx-code-rgb: 181,35,32;
+  --mx-link-rgb: 24,106,164;
+}
+html[data-palette="solarized"][data-bs-theme="dark"] {
+  --mx-bg-rgb: 0,43,54;
+  --mx-fg-rgb: 147,161,161;
+  --mx-muted-rgb: 131,148,150;
+  --mx-surface-rgb: 7,54,66;
+  --mx-surface2-rgb: 16,68,81;
+  --mx-border-rgb: 36,90,102;
+  --mx-accent-rgb: 38,139,210;
+  --mx-accent-fg-rgb: 255,255,255;
+  --mx-code-rgb: 203,115,40;
+  --mx-link-rgb: 80,166,226;
+}
+/* Gruvbox */
+html[data-palette="gruvbox"][data-bs-theme="light"] {
+  --mx-bg-rgb: 251,241,199;
+  --mx-fg-rgb: 60,56,54;
+  --mx-muted-rgb: 102,92,84;
+  --mx-surface-rgb: 242,229,188;
+  --mx-surface2-rgb: 235,219,178;
+  --mx-border-rgb: 189,174,147;
+  --mx-accent-rgb: 7,102,120;
+  --mx-accent-fg-rgb: 255,255,255;
+  --mx-code-rgb: 157,0,6;
+  --mx-link-rgb: 7,102,120;
+}
+html[data-palette="gruvbox"][data-bs-theme="dark"] {
+  --mx-bg-rgb: 40,40,40;
+  --mx-fg-rgb: 235,219,178;
+  --mx-muted-rgb: 189,174,147;
+  --mx-surface-rgb: 50,48,47;
+  --mx-surface2-rgb: 60,56,54;
+  --mx-border-rgb: 102,92,84;
+  --mx-accent-rgb: 131,165,152;
+  --mx-accent-fg-rgb: 40,40,40;
+  --mx-code-rgb: 254,128,25;
+  --mx-link-rgb: 131,165,152;
+}
+/* Dracula (dark only) */
+html[data-palette="dracula"] {
+  --mx-bg-rgb: 40,42,54;
+  --mx-fg-rgb: 248,248,242;
+  --mx-muted-rgb: 176,184,214;
+  --mx-surface-rgb: 52,55,70;
+  --mx-surface2-rgb: 68,71,90;
+  --mx-border-rgb: 86,90,115;
+  --mx-accent-rgb: 189,147,249;
+  --mx-accent-fg-rgb: 40,42,54;
+  --mx-code-rgb: 255,121,198;
+  --mx-link-rgb: 189,147,249;
+}
+/* Monokai (dark only) */
+html[data-palette="monokai"] {
+  --mx-bg-rgb: 39,40,34;
+  --mx-fg-rgb: 248,248,242;
+  --mx-muted-rgb: 184,184,168;
+  --mx-surface-rgb: 49,50,43;
+  --mx-surface2-rgb: 62,61,50;
+  --mx-border-rgb: 88,88,76;
+  --mx-accent-rgb: 166,226,46;
+  --mx-accent-fg-rgb: 39,40,34;
+  --mx-code-rgb: 249,38,114;
+  --mx-link-rgb: 102,217,239;
+}
+/* Sepia (light only) */
+html[data-palette="sepia"] {
+  --mx-bg-rgb: 244,236,216;
+  --mx-fg-rgb: 67,52,34;
+  --mx-muted-rgb: 107,90,69;
+  --mx-surface-rgb: 234,223,196;
+  --mx-surface2-rgb: 224,211,179;
+  --mx-border-rgb: 205,189,152;
+  --mx-accent-rgb: 138,75,8;
+  --mx-accent-fg-rgb: 255,255,255;
+  --mx-code-rgb: 139,46,46;
+  --mx-link-rgb: 122,62,0;
+}
+/* High contrast */
+html[data-palette="contrast"][data-bs-theme="light"] {
+  --mx-bg-rgb: 255,255,255;
+  --mx-fg-rgb: 0,0,0;
+  --mx-muted-rgb: 26,26,26;
+  --mx-surface-rgb: 240,240,240;
+  --mx-surface2-rgb: 224,224,224;
+  --mx-border-rgb: 0,0,0;
+  --mx-accent-rgb: 0,51,204;
+  --mx-accent-fg-rgb: 255,255,255;
+  --mx-code-rgb: 153,0,0;
+  --mx-link-rgb: 0,0,204;
+}
+html[data-palette="contrast"][data-bs-theme="dark"] {
+  --mx-bg-rgb: 0,0,0;
+  --mx-fg-rgb: 255,255,255;
+  --mx-muted-rgb: 230,230,230;
+  --mx-surface-rgb: 20,20,20;
+  --mx-surface2-rgb: 38,38,38;
+  --mx-border-rgb: 255,255,255;
+  --mx-accent-rgb: 255,255,0;
+  --mx-accent-fg-rgb: 0,0,0;
+  --mx-code-rgb: 0,255,255;
+  --mx-link-rgb: 102,204,255;
+}
+
+/* Shared mapping onto Bootstrap */
+html[data-palette]:not([data-palette="default"]) {
+  --bs-body-bg: rgb(var(--mx-bg-rgb));
+  --bs-body-bg-rgb: var(--mx-bg-rgb);
+  --bs-body-color: rgb(var(--mx-fg-rgb));
+  --bs-body-color-rgb: var(--mx-fg-rgb);
+  --bs-emphasis-color: rgb(var(--mx-fg-rgb));
+  --bs-emphasis-color-rgb: var(--mx-fg-rgb);
+  --bs-heading-color: rgb(var(--mx-fg-rgb));
+  --bs-secondary-color: rgb(var(--mx-muted-rgb));
+  --bs-secondary-color-rgb: var(--mx-muted-rgb);
+  --bs-tertiary-color: rgba(var(--mx-muted-rgb), 0.75);
+  --bs-secondary-bg: rgb(var(--mx-surface2-rgb));
+  --bs-secondary-bg-rgb: var(--mx-surface2-rgb);
+  --bs-tertiary-bg: rgb(var(--mx-surface-rgb));
+  --bs-tertiary-bg-rgb: var(--mx-surface-rgb);
+  --bs-border-color: rgb(var(--mx-border-rgb));
+  --bs-border-color-translucent: rgba(var(--mx-border-rgb), 0.6);
+  --bs-link-color: rgb(var(--mx-link-rgb));
+  --bs-link-color-rgb: var(--mx-link-rgb);
+  --bs-link-hover-color: rgb(var(--mx-link-rgb));
+  --bs-link-hover-color-rgb: var(--mx-link-rgb);
+  --bs-code-color: rgb(var(--mx-code-rgb));
+  --bs-primary: rgb(var(--mx-accent-rgb));
+  --bs-primary-rgb: var(--mx-accent-rgb);
+  --bs-highlight-bg: rgba(var(--mx-accent-rgb), 0.3);
+  --bs-highlight-color: rgb(var(--mx-fg-rgb));
+}
+
+html[data-palette]:not([data-palette="default"]) .dropdown-menu {
+  --bs-dropdown-border-color: rgb(var(--mx-border-rgb));
+  --bs-dropdown-link-active-bg: rgb(var(--mx-accent-rgb));
+  --bs-dropdown-link-active-color: rgb(var(--mx-accent-fg-rgb));
+}
+
+html[data-palette]:not([data-palette="default"]) .btn-outline-secondary {
+  --bs-btn-color: rgb(var(--mx-muted-rgb));
+  --bs-btn-border-color: rgb(var(--mx-border-rgb));
+  --bs-btn-hover-color: rgb(var(--mx-fg-rgb));
+  --bs-btn-hover-bg: rgb(var(--mx-surface2-rgb));
+  --bs-btn-hover-border-color: rgb(var(--mx-border-rgb));
+  --bs-btn-active-color: rgb(var(--mx-accent-fg-rgb));
+  --bs-btn-active-bg: rgb(var(--mx-accent-rgb));
+  --bs-btn-active-border-color: rgb(var(--mx-accent-rgb));
+  --bs-btn-disabled-color: rgba(var(--mx-muted-rgb), 0.5);
+  --bs-btn-disabled-border-color: rgba(var(--mx-border-rgb), 0.5);
+}
+
+html[data-palette]:not([data-palette="default"]) .btn-primary {
+  --bs-btn-color: rgb(var(--mx-accent-fg-rgb));
+  --bs-btn-bg: rgb(var(--mx-accent-rgb));
+  --bs-btn-border-color: rgb(var(--mx-accent-rgb));
+  --bs-btn-hover-color: rgb(var(--mx-accent-fg-rgb));
+  --bs-btn-hover-bg: color-mix(in srgb, rgb(var(--mx-accent-rgb)) 85%, rgb(var(--mx-fg-rgb)));
+  --bs-btn-hover-border-color: color-mix(in srgb, rgb(var(--mx-accent-rgb)) 85%, rgb(var(--mx-fg-rgb)));
+  --bs-btn-active-color: rgb(var(--mx-accent-fg-rgb));
+  --bs-btn-active-bg: color-mix(in srgb, rgb(var(--mx-accent-rgb)) 75%, rgb(var(--mx-fg-rgb)));
+  --bs-btn-active-border-color: color-mix(in srgb, rgb(var(--mx-accent-rgb)) 75%, rgb(var(--mx-fg-rgb)));
+  --bs-btn-disabled-color: rgb(var(--mx-accent-fg-rgb));
+  --bs-btn-disabled-bg: rgb(var(--mx-accent-rgb));
+  --bs-btn-disabled-border-color: rgb(var(--mx-accent-rgb));
+}
+
+html[data-palette]:not([data-palette="default"]) .form-control:focus {
+  border-color: rgb(var(--mx-accent-rgb));
+  box-shadow: 0 0 0 0.25rem rgba(var(--mx-accent-rgb), 0.3);
+}
+
+html[data-palette]:not([data-palette="default"]) .form-check-input:checked {
+  background-color: rgb(var(--mx-accent-rgb));
+  border-color: rgb(var(--mx-accent-rgb));
+}
+
+html[data-palette]:not([data-palette="default"]) .form-check-input:focus {
+  border-color: rgb(var(--mx-accent-rgb));
+  box-shadow: 0 0 0 0.25rem rgba(var(--mx-accent-rgb), 0.3);
+}
+
+html[data-palette]:not([data-palette="default"]) .form-check-input:not(:checked) {
+  background-color: rgb(var(--mx-surface-rgb));
+  border-color: rgb(var(--mx-muted-rgb));
+}
+
+html[data-palette]:not([data-palette="default"]) .toast.text-bg-dark {
+  background-color: rgb(var(--mx-surface2-rgb)) !important;
+  color: rgb(var(--mx-fg-rgb)) !important;
+  outline: 1px solid rgb(var(--mx-border-rgb));
+}
