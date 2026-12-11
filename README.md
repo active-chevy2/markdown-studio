@@ -9,7 +9,7 @@ A Markdown ⇄ visual editor. Write in a rich editor or in Markdown, and the two
 ## Features
 
 - **Visual**, **Markdown** and **Split** views.
-- A toolbar for bold, italic, strikethrough, headings, quotes, lists, code, links and dividers.
+- A menu bar with File, Edit, Format, Insert and View menus, and a toolbar for bold, italic, strikethrough, headings, quotes, lists, code, links and dividers.
 - Open and save `.md` files, or copy the Markdown to the clipboard.
 - Drag a `.md` or `.txt` file onto the page to open it.
 - Your draft is saved in the browser automatically. Nothing is sent to a server.
@@ -42,7 +42,7 @@ cp .env.example .env
 
 ## Install as an app
 
-Browsers only install apps and run them offline on a secure connection. Use HTTPS on your server, or `localhost` while testing. Then look for the **Install** button in the top bar, or use your browser's "Install app" option.
+Browsers only install apps and run them offline on a secure connection. Use HTTPS on your server, or `localhost` while testing. Then open **File > Install app**, or use your browser's "Install app" option.
 
 ## Stop locally
 
@@ -58,7 +58,7 @@ Edit the files inside `public/`, then rebuild the image:
 docker compose up -d --build
 ```
 
-When you change any file in `public/`, also bump `CACHE_NAME` in `public/sw.js` (for example, `md-studio-v2`). This tells visitors' browsers to fetch the new files.
+When you change any file in `public/`, also bump `CACHE_NAME` in `public/sw.js` (for example, `md-studio-v3`). This tells visitors' browsers to fetch the new files.
 
 ## Notes
 
