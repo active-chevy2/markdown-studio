@@ -1,4 +1,4 @@
-/* Markdown Studio: visual editor, Markdown source, and two-way sync between them */
+/* Markdown Studio: visual editor, Markdown source, two-way sync, Bootstrap menus and dialogs */
 (() => {
   'use strict';
 
@@ -7,7 +7,9 @@
   const MAX_FILE_BYTES = 2 * 1024 * 1024;
   const SYNC_DELAY_MS = 150;
   const SAVE_DELAY_MS = 400;
+  const TOAST_DELAY_MS = 2500;
   const THEME_STORAGE_KEY = 'obulou_theme';
+  const THEME_ICONS = { auto: 'bi-circle-half', light: 'bi-sun-fill', dark: 'bi-moon-stars-fill' };
 
   const DEFAULT_DOC = [
     '# Welcome to Markdown Studio',
@@ -30,6 +32,19 @@
     '',
   ].join('\n');
 
+  // Bootstrap classes for rendered content (Obulou spec, section 4 "Single Reader / Article View").
+  const CONTENT_CLASSES = [
+    ['h1', 'h3 mt-4 mb-3'],
+    ['h2', 'h4 mt-4 mb-3'],
+    ['h3', 'h5 mt-4 mb-3'],
+    ['p', 'mb-3'],
+    ['pre', 'bg-body-tertiary border rounded p-3 mb-3'],
+    ['blockquote', 'blockquote border-start border-3 ps-3 text-body-secondary fs-6'],
+    ['table', 'table table-bordered'],
+    ['img', 'img-fluid rounded'],
+    ['hr', 'my-4'],
+  ];
+
   // ---------- Elements ----------
   const $ = (id) => document.getElementById(id);
   const visual = $('visual');
@@ -42,9 +57,18 @@
   const fileInput = $('file-input');
   const toastEl = $('toast');
   const toastBody = $('toast-body');
-  const installBtn = $('install-btn');
   const installItem = $('install-item');
   const metaThemeColor = $('meta-theme-color');
+  const linkEl = $('link-modal');
+  const linkForm = $('link-form');
+  const linkInput = $('link-input');
+  const confirmEl = $('confirm-modal');
+  const confirmMessage = $('confirm-message');
+  const confirmOk = $('confirm-ok');
+
+  const linkModal = bootstrap.Modal.getOrCreateInstance(linkEl);
+  const confirmModal = bootstrap.Modal.getOrCreateInstance(confirmEl);
+  const toast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: TOAST_DELAY_MS });
 
   // ---------- Markdown engines ----------
   const turndown = new TurndownService({
@@ -71,45 +95,46 @@
 
   // Add Bootstrap classes to rendered elements so they match the design system.
   function decorate(root) {
-    root.querySelectorAll('pre').forEach((el) => {
-      el.className = 'bg-body-tertiary border rounded p-3 mb-3';
+    CONTENT_CLASSES.forEach(([selector, classes]) => {
+      root.querySelectorAll(selector).forEach((el) => el.classList.add(...classes.split(' ')));
     });
-    root.querySelectorAll('blockquote').forEach((el) => {
-      el.classList.add('blockquote', 'border-start', 'border-3', 'ps-3', 'text-body-secondary');
-    });
-    root.querySelectorAll('table').forEach((el) => {
-      el.classList.add('table', 'table-bordered');
-    });
-    root.querySelectorAll('img').forEach((el) => {
-      el.classList.add('img-fluid', 'rounded');
-    });
+    root.querySelectorAll('blockquote').forEach((el) => el.classList.add('blockquote'));
   }
 
   // ---------- State ----------
-  let pending = null;      // 'visual' or 'markdown': which pane has changes not yet synced
+  let pending = null;        // 'visual' or 'markdown': which pane has changes not yet synced
   let syncTimer = null;
   let saveTimer = null;
-  let savedRange = null;   // last text selection inside the visual editor
+  let savedRange = null;     // last text selection inside the visual editor
+  let currentMode = 'split';
+  let pendingLink = null;    // URL waiting to be inserted after the link modal closes
+  let deferredPrompt = null;
 
   // ---------- View modes ----------
   function setMode(next) {
     flushSync();
-    const showVisual = next !== 'markdown';
-    const showMarkdown = next !== 'visual';
+    currentMode = next;
     const split = next === 'split';
 
-    visualCol.classList.toggle('d-none', !showVisual);
-    markdownCol.classList.toggle('d-none', !showMarkdown);
-    visualCol.classList.toggle('col-md-6', split);
-    markdownCol.classList.toggle('col-md-6', split);
+    visualCol.classList.toggle('d-none', next === 'markdown');
+    markdownCol.classList.toggle('d-none', next === 'visual');
+    visualCol.classList.toggle('col-6', split);
+    visualCol.classList.toggle('col-12', !split);
     visualCol.classList.toggle('border-end', split);
+    markdownCol.classList.toggle('col-6', split);
+    markdownCol.classList.toggle('col-12', !split);
 
-    toolbar.querySelectorAll('button').forEach((button) => {
-      button.disabled = next === 'markdown';
+    document.querySelectorAll('.needs-visual').forEach((el) => {
+      el.disabled = next === 'markdown';
     });
 
-    const radio = document.querySelector(`input[name="view-mode"][value="${next}"]`);
-    if (radio) radio.checked = true;
+    document.querySelectorAll('input[name="view-mode"]').forEach((radio) => {
+      radio.checked = radio.value === next;
+    });
+
+    document.querySelectorAll('.dropdown-item[data-set-mode]').forEach((item) => {
+      item.querySelector('.bi-check2').classList.toggle('d-none', item.dataset.setMode !== next);
+    });
   }
 
   // ---------- Sync between panes ----------
@@ -191,7 +216,7 @@
     setDocument(draft ?? DEFAULT_DOC);
   }
 
-  // ---------- Selection handling for toolbar commands ----------
+  // ---------- Selection handling for toolbar and menu commands ----------
   document.addEventListener('selectionchange', () => {
     const sel = window.getSelection();
     if (sel && sel.rangeCount && visual.contains(sel.anchorNode)) {
@@ -229,28 +254,16 @@
     sel.addRange(after);
   }
 
-  function addLink() {
-    const entered = window.prompt('Web address (starts with https:// or mailto:)', 'https://');
-    const url = (entered || '').trim();
-    if (!url) return;
-    if (!/^(https?:\/\/|mailto:)/i.test(url)) {
-      showToast('Links must start with https:// or mailto:');
-      return;
-    }
+  function runFormat(cmd, value) {
     restoreSelection();
-    document.execCommand('createLink', false, url);
-  }
 
-  function runCommand(button) {
-    restoreSelection();
-    const { cmd, block } = button.dataset;
-
-    if (block) {
-      document.execCommand('formatBlock', false, block);
+    if (cmd === 'formatBlock') {
+      document.execCommand('formatBlock', false, value);
     } else if (cmd === 'inlineCode') {
       wrapInlineCode();
     } else if (cmd === 'createLink') {
-      addLink();
+      openLinkDialog();
+      return;
     } else {
       document.execCommand(cmd, false, null);
     }
@@ -262,18 +275,6 @@
   toolbar.addEventListener('mousedown', (event) => {
     // Keep the text selection when a toolbar button is pressed.
     if (event.target.closest('button')) event.preventDefault();
-  });
-
-  toolbar.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-cmd], button[data-block]');
-    if (button && !button.disabled) runCommand(button);
-  });
-
-  visual.addEventListener('keydown', (event) => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      addLink();
-    }
   });
 
   // Paste: keep basic formatting from rich text, but strip styles and images.
@@ -295,6 +296,72 @@
 
   // Make new lines inside the visual editor use <p> instead of <div>.
   document.execCommand('defaultParagraphSeparator', false, 'p');
+
+  // ---------- Link modal ----------
+  function openLinkDialog() {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) {
+      showToast('Select some text first, then add a link.');
+      return;
+    }
+    linkInput.value = 'https://';
+    linkInput.classList.remove('is-invalid');
+    pendingLink = null;
+    linkModal.show();
+  }
+
+  linkEl.addEventListener('shown.bs.modal', () => {
+    linkInput.focus();
+    linkInput.setSelectionRange(linkInput.value.length, linkInput.value.length);
+  });
+
+  linkForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const url = linkInput.value.trim();
+    if (!/^(https?:\/\/|mailto:)\S+$/i.test(url)) {
+      linkInput.classList.add('is-invalid');
+      linkInput.focus();
+      return;
+    }
+    pendingLink = url;
+    linkModal.hide();
+  });
+
+  linkEl.addEventListener('hidden.bs.modal', () => {
+    if (!pendingLink) return;
+    const url = pendingLink;
+    pendingLink = null;
+    restoreSelection();
+    document.execCommand('createLink', false, url);
+    decorate(visual);
+    queueSync('visual');
+  });
+
+  // ---------- Confirm modal ----------
+  function askConfirm(message, okLabel, destructive = false) {
+    return new Promise((resolve) => {
+      confirmMessage.textContent = message;
+      confirmOk.textContent = okLabel;
+      confirmOk.classList.toggle('btn-danger', destructive);
+      confirmOk.classList.toggle('btn-primary', !destructive);
+
+      let confirmed = false;
+      const onOk = () => {
+        confirmed = true;
+        confirmModal.hide();
+      };
+      confirmOk.addEventListener('click', onOk, { once: true });
+      confirmEl.addEventListener(
+        'hidden.bs.modal',
+        () => {
+          confirmOk.removeEventListener('click', onOk);
+          resolve(confirmed);
+        },
+        { once: true }
+      );
+      confirmModal.show();
+    });
+  }
 
   // ---------- File actions ----------
   function suggestedName() {
@@ -319,16 +386,15 @@
     showToast(`Saved ${name}`);
   }
 
-  function confirmReplace() {
-    return !markdown.value.trim() || window.confirm('Replace the current document with this file?');
-  }
-
-  function openFile(file) {
+  async function openFile(file) {
     if (file.size > MAX_FILE_BYTES) {
       showToast('That file is larger than 2 MB.');
       return;
     }
-    if (!confirmReplace()) return;
+    if (markdown.value.trim()) {
+      const ok = await askConfirm('Replace the current document with this file?', 'Replace', true);
+      if (!ok) return;
+    }
 
     const reader = new FileReader();
     reader.onload = () => {
@@ -358,29 +424,72 @@
     }
   }
 
-  function newDocument() {
-    if (markdown.value.trim() && !window.confirm('Clear this document? It cannot be undone.')) return;
+  async function newDocument() {
+    if (markdown.value.trim()) {
+      const ok = await askConfirm('Clear this document? It cannot be undone.', 'Clear', true);
+      if (!ok) return;
+    }
     setDocument('');
-    visual.focus();
+    (currentMode === 'markdown' ? markdown : visual).focus();
+  }
+
+  async function installApp() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installItem.classList.add('d-none');
+  }
+
+  function runAction(action) {
+    switch (action) {
+      case 'new':
+        newDocument();
+        break;
+      case 'open':
+        fileInput.click();
+        break;
+      case 'save':
+        saveFile();
+        break;
+      case 'copy':
+        copyMarkdown();
+        break;
+      case 'install':
+        installApp();
+        break;
+      case 'select-all':
+        restoreSelection();
+        document.execCommand('selectAll');
+        break;
+      default:
+        break;
+    }
   }
 
   // ---------- Toast ----------
   function showToast(message) {
     toastBody.textContent = message;
-    bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 2500 }).show();
+    toast.show();
   }
 
-  // ---------- Wiring: buttons, file input, drag and drop, shortcuts ----------
-  $('open-btn').addEventListener('click', () => fileInput.click());
+  // ---------- Wiring: menus, toolbar, view switch, file input, drag and drop, shortcuts ----------
+  // Bootstrap's dropdowns close themselves when an item is clicked. This handler runs after that.
+  document.addEventListener('click', (event) => {
+    const el = event.target.closest('[data-cmd], [data-block], [data-action], [data-set-mode]');
+    if (!el || el.disabled) return;
+
+    if (el.dataset.block) runFormat('formatBlock', el.dataset.block);
+    else if (el.dataset.cmd) runFormat(el.dataset.cmd);
+    else if (el.dataset.action) runAction(el.dataset.action);
+    else if (el.dataset.setMode) setMode(el.dataset.setMode);
+  });
+
   fileInput.addEventListener('change', () => {
     const file = fileInput.files[0];
     fileInput.value = '';
     if (file) openFile(file);
   });
-
-  $('save-btn').addEventListener('click', saveFile);
-  $('copy-btn').addEventListener('click', copyMarkdown);
-  $('new-btn').addEventListener('click', newDocument);
 
   document.querySelectorAll('input[name="view-mode"]').forEach((radio) => {
     radio.addEventListener('change', () => setMode(radio.value));
@@ -399,15 +508,24 @@
   });
 
   document.addEventListener('keydown', (event) => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    if (document.querySelector('.modal.show')) return;
+
+    const key = event.key.toLowerCase();
+    if (key === 's') {
       event.preventDefault();
       saveFile();
+    } else if (key === 'o') {
+      event.preventDefault();
+      fileInput.click();
+    } else if (key === 'k' && currentMode !== 'markdown') {
+      event.preventDefault();
+      runFormat('createLink');
     }
   });
 
   // ---------- Theme switcher (Obulou standard) ----------
   const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-  const THEME_ICONS = { auto: 'bi-circle-half', light: 'bi-sun-fill', dark: 'bi-moon-stars-fill' };
 
   function savedTheme() {
     try {
@@ -445,23 +563,12 @@
   mediaQuery.addEventListener('change', () => {
     if (savedTheme() === 'auto') applyTheme('auto');
   });
-  applyTheme(savedTheme());
 
   // ---------- Install prompt ----------
-  let deferredPrompt = null;
-
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     deferredPrompt = event;
     installItem.classList.remove('d-none');
-  });
-
-  installBtn.addEventListener('click', async () => {
-    if (!deferredPrompt) return;
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null;
-    installItem.classList.add('d-none');
   });
 
   window.addEventListener('appinstalled', () => {
@@ -476,6 +583,7 @@
   }
 
   // ---------- Start ----------
+  applyTheme(savedTheme());
   loadDraft();
   setMode(window.matchMedia('(min-width: 768px)').matches ? 'split' : 'visual');
 })();
